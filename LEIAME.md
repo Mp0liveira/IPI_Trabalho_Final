@@ -10,7 +10,7 @@ Integrantes: Marcos Paulo de Oliveira (221020889) e Andre de Oliveira Melo (2220
 - `experimentos.py` – gera as figuras do relatório e a ablação.
 - `dados/O-HAZE/` – base O-HAZE (45 pares com névoa e referência).
 - `metricas.csv`, `metricas_ssim_cinza.csv`, `ablacao.csv` – resultados já calculados.
-- `relatorio/` – relatório em LaTeX (IEEE) e PDF.
+- `relatorio/relatorio.pdf` – relatório final (IEEE).
 - `apresentacao/` – slides e roteiro em HTML (`gerar.py` regenera os dois).
 - `apresentacao_cortada.mkv` – vídeo da apresentação.
 
@@ -38,7 +38,6 @@ Regenerar slides e roteiro (a partir desta pasta):
 
     python3 apresentacao/gerar.py
 
-Compilar o relatório: `cd relatorio && latexmk -pdf relatorio.tex`
 
 Observação: a figura `reais.png` usa fotos do repositório dos autores
 (https://github.com/LPengYang/Saturation-Line-Prior), passadas com `--exemplos <pasta>`;
