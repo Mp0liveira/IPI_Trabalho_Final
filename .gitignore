@@ -1,5 +1,3 @@
-dados/
-resultados_ohaze/
 __pycache__/
 *.pdf
 !relatorio/relatorio.pdf
@@ -10,3 +8,4 @@ relatorio/*.fls
 relatorio/*.fdb_latexmk
 relatorio/*.bbl
 relatorio/*.blg
+dados/*.zip
