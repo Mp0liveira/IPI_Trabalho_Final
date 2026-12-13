@@ -98,6 +98,7 @@ SLIDES = [
           <p class="sub">com o <em>Saturation Line Prior</em> (SLP)</p>
           <p class="meta">Implementação em Python e avaliação no O-HAZE</p>
           <p class="autor">Marcos Paulo de Oliveira · 221020889<br>
+          Andre de Oliveira Melo · 222008252<br>
           Processamento Digital de Imagens · Universidade de Brasília<br>
           Dezembro de 2026</p>""",
         "tempo": 0.5,
