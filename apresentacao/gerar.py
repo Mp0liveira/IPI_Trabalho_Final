@@ -563,7 +563,7 @@ border-radius:10px;padding:16px 20px;font-size:21px;line-height:1.4}
 .seta{font-size:56px;color:var(--suave)}
 .capa{justify-content:center;background:linear-gradient(135deg,#ffffff 55%,#eaf2fc)}
 .capa h2{font-size:56px;border:0;margin-bottom:12px;padding:0;max-width:980px}
-.capa .corpo{flex:0;justify-content:flex-start}
+.capa .corpo{flex:none;justify-content:flex-start}
 .capa .sub{font-size:36px;color:var(--azul);margin-bottom:8px}
 .capa .meta{font-size:26px;color:var(--suave);margin-bottom:56px}
 .capa .autor{font-size:24px;line-height:1.6;border-left:5px solid var(--laranja);padding-left:18px}
