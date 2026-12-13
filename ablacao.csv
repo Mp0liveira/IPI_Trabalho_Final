@@ -1,0 +1,8 @@
+variante,psnr,ssim
+completo,16.81,0.7415
+so_contorno,17.14,0.7581
+sem_selecao,17.76,0.7699
+uma_grade,16.93,0.7466
+tmin_fixo,16.72,0.7389
+sem_guiado,15.98,0.6814
+gama,16.96,0.7649

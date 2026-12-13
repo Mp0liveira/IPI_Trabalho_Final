@@ -1,0 +1,12 @@
+dados/
+resultados_ohaze/
+__pycache__/
+*.pdf
+!relatorio/relatorio.pdf
+relatorio/*.aux
+relatorio/*.log
+relatorio/*.out
+relatorio/*.fls
+relatorio/*.fdb_latexmk
+relatorio/*.bbl
+relatorio/*.blg

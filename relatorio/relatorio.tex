@@ -1,0 +1,355 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true, linkcolor=black, citecolor=black, urlcolor=blue}
+
+\begin{document}
+
+\title{Remoção de Névoa em uma Única Imagem Utilizando o \emph{Saturation Line Prior}}
+
+\author{
+\IEEEauthorblockN{Marcos Paulo de Oliveira}
+\IEEEauthorblockA{
+Departamento de Ciência da Computação, Universidade de Brasília (UnB)\\
+221020889@aluno.unb.br}
+}
+
+\maketitle
+
+\begin{abstract}
+Este trabalho implementa e avalia o método de remoção de névoa baseado no
+\emph{Saturation Line Prior} (SLP), proposto por Ling \emph{et al.}, que
+estima a transmissão da cena a partir de uma relação linear local entre a
+saturação e o inverso do brilho dos pixels. O método foi implementado em
+Python, com NumPy e SciPy, e avaliado nos 45 pares de imagens da base
+O-HAZE por meio das métricas PSNR e SSIM, além de uma inspeção visual em
+fotografias reais. O PSNR médio passou de 13,81~dB nas imagens com névoa
+para 16,81~dB após o processamento, valor próximo dos 16,84~dB reportados
+no artigo. O SSIM passou de 0,624 para 0,742, mas não é diretamente
+comparável ao valor publicado. Um estudo de ablação mostrou que, nessa
+base, retirar o filtro guiado degrada o resultado, mas que algumas versões
+simplificadas do método superam a versão completa nas duas métricas.
+\end{abstract}
+
+\section{Introdução}
+
+Partículas suspensas na atmosfera espalham a luz refletida pelos objetos e
+a misturam com a luz ambiente, o que reduz o contraste e altera as cores
+das fotografias. O objetivo deste trabalho é implementar e avaliar o método
+de remoção de névoa em uma única imagem proposto em~\cite{ling}.
+
+A formação de uma imagem com névoa é usualmente descrita pelo modelo de
+espalhamento atmosférico
+\begin{equation}
+  \mathbf{I}(x) = \mathbf{J}(x)\,t(x) + \mathbf{A}\,\bigl(1-t(x)\bigr),
+  \label{eq:modelo}
+\end{equation}
+em que $\mathbf{I}$ é a imagem observada, $\mathbf{J}$ é a cena sem névoa,
+$\mathbf{A}$ é a luz atmosférica, considerada constante, e $t \in (0,1]$ é a
+transmissão, isto é, a fração da luz da cena que chega à câmera. Como
+apenas $\mathbf{I}$ é conhecida, o problema é mal posto, e os métodos
+clássicos recorrem a hipóteses sobre as imagens naturais
+(\emph{priors}), como o canal escuro~\cite{dcp}.
+
+O SLP utiliza a saturação e o brilho do espaço de cores HSV. Seja
+$\mathbf{I}_N = \mathbf{I}/\mathbf{A}$ a imagem normalizada, com saturação
+$S = 1-\min_c I_N^c/\max_c I_N^c$ e brilho $V=\max_c I_N^c$. Em um bloco
+pequeno no qual a transmissão é constante e as superfícies têm a mesma
+refletância, variando apenas o sombreamento, demonstra-se~\cite{ling} que
+\begin{equation}
+  S = k\,V^{-1} + b, \qquad k = S_J\,(t-1), \quad b = S_J,
+  \label{eq:reta}
+\end{equation}
+em que $S_J$ é a saturação da cena normalizada sem névoa. Portanto, basta
+ajustar uma reta aos pontos $(V^{-1}, S)$ do bloco para obter a
+transmissão:
+\begin{equation}
+  t = 1 + k/b .
+  \label{eq:t}
+\end{equation}
+
+Na Seção~II são detalhadas a implementação e a metodologia de avaliação. A
+Seção~III apresenta e discute os resultados, e a Seção~IV traz as
+conclusões.
+
+\section{Metodologia}
+
+O método foi implementado em Python com NumPy, SciPy e Pillow. A
+implementação segue o artigo~\cite{ling}; os parâmetros e detalhes que o
+texto não especifica, como os do filtro guiado, foram obtidos do código
+MATLAB disponibilizado pelos autores~\cite{repo}.
+
+\subsection{Luz atmosférica}
+
+Calcula-se o canal escuro~\cite{dcp} com uma janela $55\times55$,
+selecionam-se os 0,1\% de pixels mais claros desse canal e toma-se a mediana
+de cada componente de cor nessas posições.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.80\textwidth]{figs/etapas.png}
+  \caption{Etapas do método aplicadas à imagem 06 do O-HAZE.}
+  \label{fig:etapas}
+\end{figure*}
+
+\subsection{Construção das retas de saturação}
+
+A imagem é dividida em blocos $15\times15$ sem sobreposição. Nem todos os
+pixels de um bloco obedecem às hipóteses de~\eqref{eq:reta}. Como
+$-1<k<0$, cada pixel é comparado com todos os demais do bloco, e é
+selecionado se a inclinação do segmento formado estiver no intervalo
+$(-1,0)$ para pelo menos metade deles. A reta é então ajustada por mínimos
+quadrados aos pixels selecionados (Fig.~\ref{fig:reta}) e aceita somente se:
+(i) mais de 10 pixels foram selecionados; (ii) $-1<k<0$; e (iii) o
+comprimento do segmento,
+$L=\sqrt{1+k^2}\,(\max V^{-1}-\min V^{-1})$, é maior que 0,1. Transmissões
+não positivas também são descartadas.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figs/reta.png}
+  \caption{Seleção de pixels e reta de saturação ajustada em um bloco da
+  imagem 06 do O-HAZE.}
+  \label{fig:reta}
+\end{figure}
+
+Para diversificar as combinações de pixels, o procedimento é repetido em
+uma segunda grade, deslocada de 6 pixels na vertical e na horizontal. A
+transmissão $t_{sl}$ de cada pixel é a média das grades em que houve uma
+reta válida.
+
+\subsection{Restrição de contorno e fusão}
+
+Em regiões como céu e superfícies de cor uniforme, não há reta válida.
+Nelas usa-se a restrição de contorno~\cite{bccr}
+\begin{equation}
+  t_b = \max_c \max\left(\frac{A^c-I^c}{A^c-B_0},
+        \frac{A^c-I^c}{A^c-B_1}\right),
+\end{equation}
+com $B_0=20/255$ e $B_1=300/255$, seguida de um filtro de máximo
+$15\times15$, que resulta em $\hat{t}_b$. A transmissão combinada $t_f$ é
+igual a $t_{sl}$ onde há reta válida e a $\hat{t}_b$ nos demais pixels. Para
+limitar a amplificação de ruído, $t_f$ é restrita ao intervalo
+$[t_{min},1]$, em que $t_{min}$ é a média dos valores de $t_{sl}$ abaixo do
+seu percentil 5.
+
+\subsection{Refinamento e recuperação da cena}
+
+Como a estimativa por blocos produz descontinuidades, aplica-se o filtro
+guiado~\cite{guiado}, com raio 30, $\epsilon=0{,}01$ e o mínimo dos canais
+RGB como imagem guia, obtendo-se $\hat{t}_r$. A cena é recuperada invertendo
+\eqref{eq:modelo}:
+\begin{equation}
+  \mathbf{J} = \frac{\mathbf{I}-\mathbf{A}}{\hat{t}_r} + \mathbf{A}.
+\end{equation}
+As etapas intermediárias são ilustradas na Fig.~\ref{fig:etapas}.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.76\textwidth]{figs/comparacao.png}
+  \caption{Resultados no O-HAZE. Os rótulos indicam o número da imagem e o
+  PSNR antes e depois do processamento.}
+  \label{fig:comparacao}
+\end{figure*}
+
+\subsection{Experimentos}
+
+Como verificação inicial, foram gerados blocos sintéticos de uma superfície
+monocromática com sombreamento aleatório e névoa de transmissão conhecida
+(0,2, 0,5 e 0,8); o ajuste recuperou os três valores.
+
+A avaliação quantitativa utilizou a base O-HAZE~\cite{ohaze}, com 45 pares
+de fotografias externas com e sem névoa, produzida por máquinas de névoa.
+Seguindo~\cite{ling}, as imagens foram redimensionadas (interpolação
+bicúbica) para que o maior lado tivesse 800 pixels. Foram calculados o PSNR
+e o SSIM~\cite{ssim} em relação à referência, tanto para a imagem com névoa
+quanto para o resultado, quantizado em 8 bits. O SSIM usa janela gaussiana
+$11\times11$ com $\sigma=1{,}5$ e é a média dos três canais RGB.
+
+Realizou-se também um estudo de ablação, removendo ou alterando um
+componente por vez, e uma inspeção visual em fotografias reais sem
+referência, retiradas do repositório dos autores~\cite{repo}.
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.70\textwidth]{figs/reais.png}
+  \caption{Resultados em fotografias reais do repositório dos
+  autores~\cite{repo}, com correção gama de 0,8 na saída.}
+  \label{fig:reais}
+\end{figure*}
+
+\section{Resultados}
+
+\subsection{Avaliação quantitativa}
+
+A Tabela~\ref{tab:comp} compara a implementação com os valores publicados.
+O PSNR médio obtido, 16,81~dB, difere em apenas 0,03~dB do reportado para o
+SLP e representa um ganho de 3,00~dB sobre as imagens com névoa.
+
+\begin{table}[t]
+  \centering
+  \caption{Médias na base O-HAZE. Valores dos outros métodos extraídos da
+  Tabela III de~\cite{ling}.}
+  \label{tab:comp}
+  \begin{tabular}{l c c}
+    \toprule
+    Método & PSNR (dB) & SSIM \\
+    \midrule
+    Imagem com névoa (este trabalho) & 13,81 & 0,6243 \\
+    \textbf{SLP (este trabalho)} & \textbf{16,81} & \textbf{0,7415} \\
+    \midrule
+    SLP \cite{ling} & 16,84 & 0,5540 \\
+    DCP \cite{ling} & 16,34 & 0,4794 \\
+    SBTE \cite{ling} & 16,96 & 0,5193 \\
+    SDA-GAN \cite{ling} & 17,94 & 0,5700 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+O SSIM, por outro lado, ficou muito acima do publicado. Como a própria
+imagem com névoa atinge 0,6243, mais que todos os métodos da tabela original,
+é provável que a métrica tenha sido calculada de outra forma, o que não foi
+possível confirmar. Calculado sobre a luminância, o SSIM vai de 0,6410 para
+0,7721. O repositório também contém uma versão em Python com parâmetros
+diferentes dos do MATLAB; reproduzi-los na presente implementação resultou
+em 16,88~dB e SSIM 0,7364, o que também não explica a diferença. Assim,
+apenas o PSNR é comparado diretamente.
+
+A Fig.~\ref{fig:psnr} mostra o resultado por imagem. O PSNR aumentou em 38
+das 45 imagens, com variação entre $-8{,}08$~dB (imagem 04) e $+9{,}65$~dB
+(imagem 06).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figs/psnr.png}
+  \caption{PSNR antes e depois do SLP em cada imagem do O-HAZE.}
+  \label{fig:psnr}
+\end{figure}
+
+\subsection{Avaliação visual no O-HAZE}
+
+A Fig.~\ref{fig:comparacao} apresenta o maior ganho, um caso intermediário e
+o pior caso. Na imagem 06, grande parte da névoa é removida e o contraste
+dos troncos se aproxima do da referência, embora reste névoa onde ela é
+irregular, o que contraria a hipótese de um meio homogêneo. Na imagem 24, as
+cores e os detalhes são realçados, mas o resultado permanece mais escuro e
+azulado que a referência. Na imagem 04, a entrada já tinha PSNR alto
+(21,6~dB), e o método escureceu excessivamente a pista, reduzindo o valor
+para 13,5~dB.
+
+\subsection{Estudo de ablação}
+
+A Tabela~\ref{tab:ablacao} mostra o efeito de cada componente.
+
+\begin{table}[t]
+  \centering
+  \caption{Estudo de ablação na base O-HAZE (médias das 45 imagens).}
+  \label{tab:ablacao}
+  \begin{tabular}{l c c}
+    \toprule
+    Configuração & PSNR (dB) & SSIM \\
+    \midrule
+    Método completo & 16,81 & 0,7415 \\
+    Sem filtro guiado & 15,98 & 0,6814 \\
+    $t_{min}$ fixo em 0,1 & 16,72 & 0,7389 \\
+    Apenas uma grade de blocos & 16,93 & 0,7466 \\
+    Apenas restrição de contorno ($t_{min}=0{,}1$) & 17,14 & 0,7581 \\
+    Sem seleção de pixels & 17,76 & 0,7699 \\
+    Método completo com gama 0,8 & 16,96 & 0,7649 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Retirar o filtro guiado causa a maior perda (0,83~dB), e o $t_{min}$
+adaptativo traz um ganho pequeno sobre o valor fixo. A correção gama de 0,8
+melhora principalmente o SSIM, o que é coerente com o escurecimento
+observado nos resultados.
+
+Contrariando o esperado, usar uma única grade, ajustar a reta com todos os
+pixels ou até dispensar as retas, usando só a restrição de contorno,
+produziu médias melhores que as do método completo. Isso não invalida o
+\emph{prior}, pois o teste se limita a uma base e a duas métricas, e médias
+não descrevem a qualidade visual de cada imagem. Uma hipótese, não testada,
+é que a névoa artificial e a iluminação do O-HAZE favoreçam estimativas de
+transmissão mais conservadoras.
+
+\subsection{Fotografias reais}
+
+Na Fig.~\ref{fig:reais}, a remoção da névoa revela detalhes distantes e
+intensifica as cores. Há, porém, artefatos: o céu da cena urbana adquire um
+tom amarronzado, e na imagem da montanha manchas tênues no céu da entrada
+ficam evidentes. São regiões de pouca variação de cor, nas quais o próprio
+artigo indica que o SLP falha e a transmissão depende da restrição de
+contorno.
+
+\subsection{Tempo de execução}
+
+Para uma imagem de $400\times600$ pixels, a implementação levou 0,44~s
+(mediana de 5 execuções) em um processador AMD Ryzen 7 5700U. O artigo
+reporta 0,36~s em MATLAB com um Intel i5-12400; como as máquinas e
+linguagens diferem, os tempos indicam apenas a mesma ordem de grandeza.
+
+\section{Conclusões}
+
+O SLP foi implementado e aplicado com sucesso à remoção de névoa em uma
+única imagem. O PSNR médio no O-HAZE praticamente coincide com o publicado,
+e o método melhorou essa métrica em 38 das 45 imagens, com ganho visível de
+contraste e detalhes.
+
+Foram observadas limitações: escurecimento dos resultados, falhas quando a
+névoa da entrada é fraca ou irregular e artefatos em regiões de céu. O
+SSIM publicado não pôde ser reproduzido, e o estudo de ablação indicou que,
+nessa base, a seleção de pixels e as próprias retas de saturação não
+melhoraram as médias em relação a alternativas mais simples. Como
+continuidade, sugere-se repetir a ablação em outras bases, como o SOTS, e
+investigar um ajuste de exposição após a recuperação da cena.
+
+\begin{thebibliography}{1}
+
+\bibitem{ling}
+P.~Ling, H.~Chen, X.~Tan, Y.~Jin, and E.~Chen, ``Single image dehazing using
+saturation line prior,'' \emph{IEEE Trans. Image Process.}, vol.~32,
+pp.~3238--3253, 2023.
+
+\bibitem{dcp}
+K.~He, J.~Sun, and X.~Tang, ``Single image haze removal using dark channel
+prior,'' \emph{IEEE Trans. Pattern Anal. Mach. Intell.}, vol.~33, no.~12,
+pp.~2341--2353, 2011.
+
+\bibitem{repo}
+P.~Ling, ``Saturation-Line-Prior,'' repositório de código.
+\url{https://github.com/LPengYang/Saturation-Line-Prior}.
+
+\bibitem{bccr}
+G.~Meng, Y.~Wang, J.~Duan, S.~Xiang, and C.~Pan, ``Efficient image dehazing
+with boundary constraint and contextual regularization,'' in \emph{Proc.
+IEEE Int. Conf. Comput. Vis.}, 2013, pp.~617--624.
+
+\bibitem{guiado}
+K.~He, J.~Sun, and X.~Tang, ``Guided image filtering,'' \emph{IEEE Trans.
+Pattern Anal. Mach. Intell.}, vol.~35, no.~6, pp.~1397--1409, 2013.
+
+\bibitem{ohaze}
+C.~O. Ancuti, C.~Ancuti, R.~Timofte, and C.~De~Vleeschouwer, ``O-HAZE: A
+dehazing benchmark with real hazy and haze-free outdoor images,'' in
+\emph{Proc. IEEE/CVF Conf. Comput. Vis. Pattern Recognit. Workshops}, 2018,
+pp.~754--762.
+
+\bibitem{ssim}
+Z.~Wang, A.~C. Bovik, H.~R. Sheikh, and E.~P. Simoncelli, ``Image quality
+assessment: From error visibility to structural similarity,'' \emph{IEEE
+Trans. Image Process.}, vol.~13, no.~4, pp.~600--612, 2004.
+
+\end{thebibliography}
+
+\end{document}
