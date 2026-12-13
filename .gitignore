@@ -9,3 +9,5 @@ relatorio/*.fdb_latexmk
 relatorio/*.bbl
 relatorio/*.blg
 dados/*.zip
+*.zip
+*.mkv

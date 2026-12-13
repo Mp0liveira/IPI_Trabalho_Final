@@ -1,0 +1,5 @@
+numpy==1.23.5
+scipy==1.10.1
+numba==0.65.0
+Pillow>=10
+matplotlib==3.7.2
