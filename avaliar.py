@@ -7,6 +7,12 @@ Uso:
 A pasta indicada deve conter, em qualquer nível, uma subpasta "hazy" e uma
 subpasta "GT". Os pares são reconhecidos pelo nome, por exemplo
 01_outdoor_hazy.jpg e 01_outdoor_GT.jpg.
+
+Base utilizada: O-HAZE (NTIRE 2018), 45 pares de imagens ao ar livre.
+Download: https://data.vision.ee.ethz.ch/cvl/ntire18/o-haze/O-HAZE.zip
+Referência: C. O. Ancuti, C. Ancuti, R. Timofte e C. De Vleeschouwer,
+"O-HAZE: a dehazing benchmark with real hazy and haze-free outdoor images",
+CVPR Workshops, 2018.
 """
 
 import argparse

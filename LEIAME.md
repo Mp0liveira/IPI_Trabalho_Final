@@ -14,6 +14,18 @@ Integrantes: Marcos Paulo de Oliveira (221020889) e Andre de Oliveira Melo (2220
 - `apresentacao/` – slides e roteiro em HTML (`gerar.py` regenera os dois).
 - `apresentacao_cortada.mkv` – vídeo da apresentação.
 
+## Base de dados
+
+O código usa a base O-HAZE (NTIRE 2018), com 45 pares de imagens ao ar livre.
+No pacote de entrega ela não está incluída por causa do tamanho (cerca de 550 MB).
+
+- Download: https://data.vision.ee.ethz.ch/cvl/ntire18/o-haze/O-HAZE.zip
+- Referência: C. O. Ancuti et al., "O-HAZE: a dehazing benchmark with real hazy
+  and haze-free outdoor images", CVPR Workshops, 2018.
+
+Extraia o arquivo dentro de `dados/O-HAZE/`, de modo que existam as subpastas
+`hazy` e `GT` (em qualquer nível abaixo dela).
+
 ## Instalação
 
 Python 3 com as dependências de `requirements.txt`:
